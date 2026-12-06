@@ -1,0 +1,7 @@
+# Local media & recordings
+source_video.mp4
+*.avi
+*.mp4
+*.webm
+*.info.json
+.DS_Store

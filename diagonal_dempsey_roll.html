@@ -1,0 +1,1521 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Trigonometric Boxer — Diagonal Dempsey Roll (∞) & Uppercut</title>
+<style>
+  :root {
+    --bg: #0b0b0c;
+    --panel: #141417;
+    --border: #2a2a30;
+    --text: #d8d6d0;
+    --muted: #8a8880;
+    --gold: #e0aa3e;
+    --cyan: #36d8d8;
+    --red: #e8443a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow-x: hidden;
+    user-select: none;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 16px;
+    width: 100%;
+    max-width: 920px;
+  }
+
+  .stage-shell {
+    position: relative;
+    width: min(860px, calc(100vw - 32px));
+    aspect-ratio: 860 / 940;
+    background: #100f0e;
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.08);
+    transition: box-shadow 0.04s linear;
+  }
+
+  canvas#stage {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .controls {
+    width: min(860px, calc(100vw - 32px));
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 2px;
+    font-size: 12px;
+  }
+
+  .ctrl-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  button {
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 11px;
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s, color 0.15s;
+  }
+  button:hover {
+    border-color: #555562;
+    background: #1c1c21;
+  }
+  button.active {
+    border-color: var(--cyan);
+    color: var(--cyan);
+  }
+  button.hot {
+    border-color: var(--red);
+    color: var(--red);
+  }
+  button.rec-on {
+    border-color: #ff3b30;
+    background: rgba(255, 59, 48, 0.18);
+    color: #ff6b60;
+    animation: recPulse 1s ease-in-out infinite;
+  }
+  @keyframes recPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(255, 59, 48, 0.35); }
+    50% { box-shadow: 0 0 10px 1px rgba(255, 59, 48, 0.55); }
+  }
+
+  .slider-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 10px;
+  }
+  input[type="range"] {
+    accent-color: var(--gold);
+    width: 82px;
+    cursor: pointer;
+  }
+  input[type="number"].angle-num {
+    width: 48px;
+    background: #0d0d10;
+    color: var(--gold);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 2px 4px;
+    font-family: inherit;
+    font-size: 12px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  input[type="number"].angle-num:focus {
+    outline: none;
+    border-color: var(--gold);
+  }
+  .val {
+    color: var(--text);
+    min-width: 48px;
+    text-align: right;
+  }
+
+  .formula-panel {
+    width: min(860px, calc(100vw - 32px));
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-size: 11px;
+    line-height: 1.65;
+    color: #b7b5ae;
+    display: none;
+  }
+  .formula-panel.open { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px 18px; }
+  .formula-panel h3 {
+    grid-column: 1 / -1;
+    font-size: 11px;
+    color: var(--gold);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+  }
+  .eq-row { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px solid rgba(255,255,255,0.04); padding: 2px 0; }
+  .eq-k { color: var(--muted); }
+  .eq-v { color: var(--text); font-variant-numeric: tabular-nums; }
+  .eq-v.cyan { color: var(--cyan); }
+  .eq-v.gold { color: var(--gold); }
+  .eq-v.red { color: var(--red); }
+
+  body.float-mode .controls,
+  body.float-mode .formula-panel {
+    opacity: 0.22;
+    transition: opacity 0.2s;
+  }
+  body.float-mode .controls:hover,
+  body.float-mode .formula-panel:hover {
+    opacity: 1;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage-shell" id="stageShell">
+    <canvas id="stage" width="860" height="940"></canvas>
+  </div>
+
+  <div class="controls">
+    <div class="ctrl-group">
+      <button id="btnFloat">Float</button>
+      <button id="btnPlay" class="active">Pause</button>
+      <button id="btnAutoPunch">Auto Upper: Off</button>
+      <button id="btnPunch" class="hot">Uppercut [Space]</button>
+      <button id="btnRecMp4">● REC MP4</button>
+      <button id="btnGuides" class="active">Guides</button>
+      <button id="btnAudio">Jet Synth: Off</button>
+      <button id="btnFormula">Trig Formulas</button>
+    </div>
+    <div class="ctrl-group">
+      <label class="slider-wrap">
+        振幅
+        <input id="ampSlider" type="range" min="0.35" max="2.00" step="0.05" value="1.00" />
+        <span class="val" id="ampVal">1.00x</span>
+      </label>
+      <label class="slider-wrap">
+        斜め角
+        <input id="tiltSlider" type="range" min="-90" max="90" step="1" value="32" />
+        <input id="tiltNum" class="angle-num" type="number" min="-90" max="90" step="1" value="32" />
+        <span>°</span>
+      </label>
+      <label class="slider-wrap">
+        速さ
+        <input id="bpmSlider" type="range" min="40" max="240" step="2" value="144" />
+        <span class="val" id="bpmVal">144</span>
+      </label>
+      <label class="slider-wrap">
+        Phase
+        <input id="phaseSlider" type="range" min="0" max="8" step="0.01" value="0" />
+        <span class="val" id="phaseVal">0.00b</span>
+      </label>
+    </div>
+  </div>
+
+  <div class="formula-panel" id="formulaPanel">
+    <h3>Live Diagonal Dempsey Roll Trigonometry (Rotated ∞ Matrix + Rising Dempsey Uppercut)</h3>
+    <div class="eq-row"><span class="eq-k">θ = π · beat</span><span class="eq-v gold" id="eqTheta">0.00 rad</span></div>
+    <div class="eq-row"><span class="eq-k">Diagonal ∞ = R(α)·(A·sin θ, B·sin 2θ)</span><span class="eq-v gold" id="eqHead">(0.00, 9.35)</span></div>
+    <div class="eq-row"><span class="eq-k">HIP weight transfer (x, y)</span><span class="eq-v" id="eqHip">(0.00, 5.95)</span></div>
+    <div class="eq-row"><span class="eq-k">Torso 3D yaw + Uppercut drive</span><span class="eq-v" id="eqYaw">0.0°</span></div>
+    <div class="eq-row"><span class="eq-k">L UPPERCUT [Space] (dip + rise)</span><span class="eq-v cyan" id="eqLHook">0%</span></div>
+    <div class="eq-row"><span class="eq-k">R UPPERCUT [Space] (dip + rise)</span><span class="eq-v gold" id="eqRHook">0%</span></div>
+    <div class="eq-row"><span class="eq-k">Outward Leg IK α (L / R)</span><span class="eq-v" id="eqIK">0.0° / 0.0°</span></div>
+    <div class="eq-row"><span class="eq-k">Heel Pivot Lift (L / R)</span><span class="eq-v" id="eqHeel">0.00 / 0.00</span></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  const stageShell = document.getElementById('stageShell');
+
+  // Logical stage grid: 16 columns x 17.488 rows (860 x 940)
+  const W = 860;
+  const H = 940;
+  const COLS = 16;
+  const U = W / COLS;       // 53.75 px per grid unit
+  const CX = W * 0.5;       // 430 px
+  const FY = 15 * U;        // 806.25 px (ring canvas floor line)
+
+  const pxX = (ux) => CX + ux * U;
+  const pxY = (uy) => FY - uy * U;
+
+  // Clean monochrome blueprint accent (no background color glow / cycling effects)
+  const HIP_ACCENT = {
+    hex: '#dcd8ce',
+    rgb: [220, 216, 206],
+    text: '#dcd8ce',
+  };
+
+  // Query parameters for deterministic testing (?beat=0.30&amp=1.0&tilt=32&auto=1&punch=left|right)
+  const params = new URLSearchParams(window.location.search);
+  const fixedBeatParam = params.has('beat') ? parseFloat(params.get('beat')) : null;
+  const fixedPunchParam = params.get('punch'); // 'left' | 'right' | null
+
+  let bpm = params.has('bpm') ? parseFloat(params.get('bpm')) : 144;
+  let amplitude = params.has('amp') ? parseFloat(params.get('amp')) : 1.0;
+  let tiltDeg = params.has('tilt') ? parseFloat(params.get('tilt')) : 32; // Diagonal Dempsey Roll axis angle!
+  let autoPunch = params.get('auto') === '1';
+  let playing = fixedBeatParam === null;
+  let showGuides = true;
+  let beatTime = fixedBeatParam !== null ? fixedBeatParam : 0;
+  let lastNow = performance.now();
+
+  // Manual Space-key Dempsey Uppercut state
+  const PUNCH_DURATION = 0.30;
+  const punchState = {
+    left: { active: fixedPunchParam === 'left', u: fixedPunchParam === 'left' ? 0.56 : 0 },
+    right: { active: fixedPunchParam === 'right', u: fixedPunchParam === 'right' ? 0.56 : 0 },
+    lastSide: 'right',
+  };
+
+  function triggerPunch() {
+    // Pick punch hand from current Dempsey Roll sway velocity (or alternate during rapid combos!)
+    const theta = Math.PI * beatTime;
+    const vx = Math.cos(theta);
+    let side;
+    if (punchState.left.active && punchState.left.u < 0.75 && !punchState.right.active) {
+      side = 'right';
+    } else if (punchState.right.active && punchState.right.u < 0.75 && !punchState.left.active) {
+      side = 'left';
+    } else if (Math.abs(vx) > 0.25) {
+      side = vx >= 0 ? 'left' : 'right';
+    } else {
+      side = punchState.lastSide === 'left' ? 'right' : 'left';
+    }
+    punchState.lastSide = side;
+    punchState[side].active = true;
+    punchState[side].u = 0.001;
+
+    btnPunch.classList.add('active');
+    setTimeout(() => btnPunch.classList.remove('active'), 140);
+
+    if (audioEnabled && audioCtx) {
+      const t = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(190, t);
+      osc.frequency.exponentialRampToValueAtTime(38, t + 0.14);
+      g.gain.setValueAtTime(0.42, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+      osc.connect(g).connect(audioCtx.destination);
+      osc.start(t);
+      osc.stop(t + 0.16);
+    }
+    if (!playing) render(beatTime);
+  }
+
+  // Optional Web Audio Jet-Engine / Boxing Impact Synth
+  let audioCtx = null;
+  let audioEnabled = false;
+  let lastTriggeredHalfBeat = -1;
+
+  function triggerBoxerSynth(stepIndex) {
+    if (!audioEnabled || !audioCtx) return;
+    const t = audioCtx.currentTime;
+    const isPunchBeat = ((stepIndex % 2) + 2) % 2 === 1; // peak hook / weave surge
+
+    // Low jet-engine / leather thud
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = isPunchBeat ? 'sawtooth' : 'sine';
+    osc.frequency.setValueAtTime(isPunchBeat ? 140 : 95, t);
+    osc.frequency.exponentialRampToValueAtTime(36, t + 0.13);
+
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(isPunchBeat ? 520 : 240, t);
+    filter.frequency.exponentialRampToValueAtTime(90, t + 0.14);
+
+    gain.gain.setValueAtTime(isPunchBeat ? 0.16 : 0.22, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+
+    osc.connect(filter).connect(gain).connect(audioCtx.destination);
+    osc.start(t);
+    osc.stop(t + 0.16);
+  }
+
+  // Pure trigonometric 2-bone Inverse Kinematics (Law of Cosines)
+  function solveIK2(ax, ay, bx, by, L1, L2, bendSign) {
+    const dx = bx - ax;
+    const dy = by - ay;
+    const rawD = Math.hypot(dx, dy);
+    const minD = Math.abs(L1 - L2) + 0.02;
+    const maxD = L1 + L2 - 0.02;
+    const d = Math.max(minD, Math.min(maxD, rawD));
+    const baseAngle = Math.atan2(dy, dx);
+    const cosA = (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d);
+    const alpha = Math.acos(Math.max(-1, Math.min(1, cosA)));
+    const theta1 = baseAngle + bendSign * alpha;
+    return {
+      jx: ax + L1 * Math.cos(theta1),
+      jy: ay + L1 * Math.sin(theta1),
+      alpha,
+      d,
+    };
+  }
+
+  // Pure trigonometric J-curve rising Dempsey Uppercut envelope (u in 0..1)
+  //   Phase 1 (u ≈ 0.0..0.24): fist dips low near ribs/hip to coil spring energy
+  //   Phase 2 (u ≈ 0.24..0.62): EXPLOSIVE vertical-diagonal uppercut rockets skyward!
+  //   Phase 3 (u ≈ 0.62..1.00): crisp retraction back into peek-a-boo guard
+  function uppercutKinematics(u) {
+    if (u <= 0 || u >= 1) return { active: 0, rise: 0, dip: 0, blend: 0 };
+    const phi = Math.PI * u;
+    const blend = Math.pow(Math.sin(phi), 0.68);
+    // Early downward coil near u ≈ 0.16
+    const dip = Math.sin(2 * phi) * Math.pow(1 - u, 1.45); // positive early -> pushes fist DOWN
+    // Explosive rising uppercut peak around u ≈ 0.56
+    const riseU = Math.max(0, Math.min(1, (u - 0.12) / 0.88));
+    const rise = Math.pow(Math.sin(Math.PI * riseU), 0.78);
+    return { active: Math.max(rise, blend * 0.6), rise, dip, blend };
+  }
+
+  // Compute active Auto Uppercut progress (0..1) from continuous beat b (alternating L/R every beat)
+  function getAutoUpperU(b) {
+    if (!autoPunch) return { lU: 0, rU: 0 };
+    const cyc = (((b + 0.16) % 2) + 2) % 2; // 0..2
+    if (cyc < 0.92) return { lU: cyc / 0.92, rU: 0 };
+    if (cyc >= 1.0 && cyc < 1.92) return { lU: 0, rU: (cyc - 1.0) / 0.92 };
+    return { lU: 0, rU: 0 };
+  }
+
+  // =========================================================================
+  // PURE TRIGONOMETRIC DIAGONAL DEMPSEY ROLL (斜め∞) + DEMPSEY UPPERCUT
+  // =========================================================================
+  // Rotates the classic ∞ Lissajous (u = A·sin θ, v = B·sin 2θ) by diagonal angle α:
+  //   x = u·cos(α) − v·sin(α)
+  //   y = y0 + u·sin(α) + v·cos(α)
+  function evaluateBoxerPose(b, lU = 0, rU = 0, useAutoPunch = false) {
+    const theta = Math.PI * b;
+    const amp = amplitude;
+    const alpha = (tiltDeg * Math.PI) / 180;
+    const cosA = Math.cos(alpha);
+    const sinA = Math.sin(alpha);
+
+    // Combine manual Spacebar Uppercut (lU / rU) with optional Auto Uppercut toggle
+    let effLU = lU;
+    let effRU = rU;
+    if (useAutoPunch) {
+      const au = getAutoUpperU(b);
+      if (effLU <= 0) effLU = au.lU;
+      if (effRU <= 0) effRU = au.rU;
+    }
+
+    const upL = uppercutKinematics(effLU);
+    const upR = uppercutKinematics(effRU);
+    const lStrike = upL.rise;
+    const rStrike = upR.rise;
+    const upperSpring = 0.42 * Math.max(lStrike, rStrike) - 0.20 * Math.max(upL.dip, upR.dip);
+
+    // 1. HEAD — DIAGONAL DEMPSEY ROLL ∞ (100% smooth & unclipped all the way to Amp = 2.00x!)
+    const headBaseY = 8.95;
+    const headAx = 2.90 * amp;
+    const headAy = 1.25 * amp;
+    const localU = headAx * Math.sin(theta);
+    const localV = headAy * Math.sin(2 * theta);
+
+    const headX = localU * cosA - localV * sinA;
+    const headY = headBaseY + localU * sinA + localV * cosA + upperSpring * 0.45;
+
+    // Head rolls naturally along the diagonal ∞ weave
+    const headTilt = (0.24 * Math.sin(theta) + 0.10 * Math.cos(2 * theta)) * Math.min(1.45, amp);
+
+    // 2. HIP / WEIGHT TRANSFER (smoothly tracks up to 2.00x without flat clipping!)
+    const hipAmp = amp <= 1 ? amp : 1 + (amp - 1) * 0.34;
+    const hipU = 1.95 * hipAmp * Math.sin(theta - 0.08);
+    const hipV = 0.56 * hipAmp * Math.sin(2 * theta - 0.14);
+    const hipX = hipU * cosA - hipV * sinA * 0.55;
+    const hipArcY = 5.45 - 0.11 * hipX * hipX;
+    const rawHipY = hipArcY + 0.68 * hipU * sinA + 0.68 * hipV * cosA + upperSpring;
+    const hipY = Math.max(1.8, Math.min(headY - 1.75, rawHipY));
+
+    // Compact muscular boxer pelvis
+    const pelvisHalfW = 0.88;
+    const pelvisTilt = -0.14 * hipAmp * Math.sin(theta - 0.08) + 0.12 * sinA * Math.sin(theta);
+    const hipLX = hipX - pelvisHalfW * Math.cos(pelvisTilt);
+    const hipLY = hipY - pelvisHalfW * Math.sin(pelvisTilt);
+    const hipRX = hipX + pelvisHalfW * Math.cos(pelvisTilt);
+    const hipRY = hipY + pelvisHalfW * Math.sin(pelvisTilt);
+
+    // 3. BROAD V-TAPER TORSO & 3D SHOULDER YAW ROTATION
+    const neckX = headX * 0.80 + hipX * 0.20;
+    const neckY = headY - 1.04;
+
+    const waistX = hipX + (neckX - hipX) * 0.42;
+    const waistY = hipY + (neckY - hipY) * 0.42;
+
+    const torsoYaw = 0.28 * Math.min(1.35, amp) * Math.sin(theta + 0.12) + 0.55 * (lStrike - rStrike);
+    const cosYaw = Math.cos(torsoYaw);
+    const sinYaw = Math.sin(torsoYaw);
+
+    const baseShoulderHalfW = 1.52;
+    const shoulderHalfW = baseShoulderHalfW * (0.76 + 0.24 * cosYaw);
+    // Striking shoulder drives UP explosively during the Dempsey Uppercut!
+    const shoulderTilt =
+      (0.28 * Math.sin(theta - 0.04) + 0.10 * Math.cos(theta)) * Math.min(1.35, amp) -
+      0.26 * (lStrike - rStrike);
+    const shCenterX = neckX - 0.05 * Math.sin(theta);
+    const shCenterY = neckY - 0.24;
+
+    const shLX = shCenterX - shoulderHalfW * Math.cos(shoulderTilt);
+    const shLY = shCenterY - shoulderHalfW * Math.sin(shoulderTilt) + 0.22 * lStrike - 0.12 * upL.dip;
+    const shRX = shCenterX + shoulderHalfW * Math.cos(shoulderTilt);
+    const shRY = shCenterY + shoulderHalfW * Math.sin(shoulderTilt) + 0.22 * rStrike - 0.12 * upR.dip;
+
+    // 4. WIDE ATHLETIC BOXING STANCE + HEEL PIVOT + 2-BONE LEG IK (safe up to Amp 2.00x!)
+    const footSpread = 2.65 + 0.25 * Math.min(1.8, amp);
+    const footBaseLX = -footSpread;
+    const footBaseRX = footSpread;
+    const pivotScale = Math.min(1.45, amp);
+    const leftPivot = Math.pow(Math.max(0, Math.sin(theta - 0.06)), 1.5) * pivotScale;
+    const rightPivot = Math.pow(Math.max(0, -Math.sin(theta - 0.06)), 1.5) * pivotScale;
+    const leftHeelLift = 0.28 * leftPivot + 0.18 * lStrike;
+    const rightHeelLift = 0.28 * rightPivot + 0.18 * rStrike;
+
+    const footLX = footBaseLX + 0.34 * leftPivot;
+    const footLY = leftHeelLift;
+    const footRX = footBaseRX - 0.34 * rightPivot;
+    const footRY = rightHeelLift;
+
+    const legHipLX = hipX - 0.68 * Math.cos(pelvisTilt);
+    const legHipLY = hipY - 0.68 * Math.sin(pelvisTilt);
+    const legHipRX = hipX + 0.68 * Math.cos(pelvisTilt);
+    const legHipRY = hipY + 0.68 * Math.sin(pelvisTilt);
+
+    // Slight forward knee foreshortening whenever the boxer drops low on the diagonal ∞!
+    const lowFactor = Math.max(0, Math.min(1, (5.8 - hipY) / 2.6));
+    const thighL = 3.85 * Math.cos(0.55 * lowFactor);
+    const shinL = 3.98 * Math.cos(0.24 * lowFactor);
+    const legL = solveIK2(legHipLX, legHipLY, footLX, footLY, thighL, shinL, -1);
+    const legR = solveIK2(legHipRX, legHipRY, footRX, footRY, thighL, shinL, +1);
+
+    // 5. TIGHT PEEK-A-BOO GUARD + RISING DEMPSEY UPPERCUT (J-CURVE!)
+    const guardLX = headX - 0.80 + 0.10 * Math.cos(theta);
+    const guardLY = headY - 0.30 - 0.08 * Math.sin(2 * theta);
+    const guardRX = headX + 0.80 - 0.10 * Math.cos(theta);
+    const guardRY = headY - 0.30 + 0.08 * Math.sin(2 * theta);
+
+    // Left Dempsey Uppercut: dips low by ribs/hip -> arcs UP in a crisp J-curve to opponent jaw height!
+    const lUpperX =
+      guardLX +
+      (-0.65 * upL.dip + 1.05 * upL.rise + 0.35 * sinA * upL.rise) -
+      0.16 * rStrike;
+    const lUpperY =
+      guardLY +
+      (-1.95 * upL.dip + 1.75 * upL.rise) -
+      0.18 * rStrike;
+
+    // Right Dempsey Uppercut: exact mirror!
+    const rUpperX =
+      guardRX +
+      (0.65 * upR.dip - 1.05 * upR.rise + 0.35 * sinA * upR.rise) +
+      0.16 * lStrike;
+    const rUpperY =
+      guardRY +
+      (-1.95 * upR.dip + 1.75 * upR.rise) -
+      0.18 * lStrike;
+
+    const handLeftX = lUpperX;
+    const handLeftY = lUpperY;
+    const handRightX = rUpperX;
+    const handRightY = rUpperY;
+
+    // Textbook Bent-Elbow Uppercut Mechanics (90-100° bent arm scooping upward!):
+    // Elbow drops LOW & slightly outward-underneath so forearm drives straight UP into the uppercut!
+    const guardElbowLX = shLX - 0.52 - 0.10 * Math.cos(theta);
+    const guardElbowLY = shLY - 1.35 - 0.10 * Math.sin(2 * theta);
+    const upperElbowLX = shLX * 0.58 + handLeftX * 0.42 - 0.78 * (0.65 + 0.35 * upL.rise);
+    const upperElbowLY = shLY - 1.05 + 0.25 * upL.rise - 0.55 * upL.dip;
+    const elbowL = {
+      jx: guardElbowLX + (upperElbowLX - guardElbowLX) * upL.blend,
+      jy: guardElbowLY + (upperElbowLY - guardElbowLY) * upL.blend,
+    };
+
+    const guardElbowRX = shRX + 0.52 + 0.10 * Math.cos(theta);
+    const guardElbowRY = shRY - 1.35 + 0.10 * Math.sin(2 * theta);
+    const upperElbowRX = shRX * 0.58 + handRightX * 0.42 + 0.78 * (0.65 + 0.35 * upR.rise);
+    const upperElbowRY = shRY - 1.05 + 0.25 * upR.rise - 0.55 * upR.dip;
+    const elbowR = {
+      jx: guardElbowRX + (upperElbowRX - guardElbowRX) * upR.blend,
+      jy: guardElbowRY + (upperElbowRY - guardElbowRY) * upR.blend,
+    };
+
+    return {
+      b, theta, headAx, headAy, footSpread, alpha, cosA, sinA,
+      effLU, effRU,
+      headX, headY, headTilt, headBaseY,
+      hipX, hipY, hipLX, hipLY, hipRX, hipRY, pelvisTilt,
+      legHipLX, legHipLY, legHipRX, legHipRY,
+      neckX, neckY, waistX, waistY,
+      shLX, shLY, shRX, shRY, shCenterX, shCenterY, shoulderTilt, torsoYaw,
+      footLX, footLY, footRX, footRY, leftHeelLift, rightHeelLift,
+      legL, legR,
+      handLeftX, handLeftY, handRightX, handRightY,
+      elbowL, elbowR,
+      lStrike, rStrike,
+    };
+  }
+
+  // Recomputable 2-beat closed Diagonal ∞ trajectories (rebuilt on Amp / Tilt / Auto Upper change!)
+  function sampleTrajectories(steps = 240) {
+    const headPts = [];
+    const leftGuardPts = [];
+    const rightGuardPts = [];
+    const hipPts = [];
+    for (let i = 0; i <= steps; i++) {
+      const b = (i / steps) * 2.0;
+      const p = evaluateBoxerPose(b, 0, 0, false); // Pure Diagonal ∞ weave reference
+      headPts.push([p.headX, p.headY]);
+      leftGuardPts.push([p.handLeftX, p.handLeftY]);
+      rightGuardPts.push([p.handRightX, p.handRightY]);
+      hipPts.push([p.hipX, p.hipY]);
+    }
+    return { headPts, leftGuardPts, rightGuardPts, hipPts };
+  }
+  let trajCache = sampleTrajectories(240);
+
+  // Draw curved muscular 2-color arm (grey upper arm, white forearm)
+  function drawCurvedArm(shX, shY, elX, elY, handX, handY) {
+    const p0x = pxX(shX), p0y = pxY(shY);
+    const p2x = pxX(handX), p2y = pxY(handY);
+    const midX = (p0x + p2x) * 0.5;
+    const midY = (p0y + p2y) * 0.5;
+    const ex = pxX(elX), ey = pxY(elY);
+    const cx = midX + (ex - midX) * 1.42;
+    const cy = midY + (ey - midY) * 1.42;
+
+    const c1x = (p0x + cx) * 0.5;
+    const c1y = (p0y + cy) * 0.5;
+    const c2x = (cx + p2x) * 0.5;
+    const c2y = (cy + p2y) * 0.5;
+    const mx = (c1x + c2x) * 0.5;
+    const my = (c1y + c2y) * 0.5;
+
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 11;
+
+    // Upper arm (metallic grey)
+    ctx.strokeStyle = '#84868c';
+    ctx.beginPath();
+    ctx.moveTo(p0x, p0y);
+    ctx.quadraticCurveTo(c1x, c1y, mx, my);
+    ctx.stroke();
+
+    // Forearm (bright white)
+    ctx.strokeStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(mx, my);
+    ctx.quadraticCurveTo(c2x, c2y, p2x, p2y);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Draw stylized geometric wireframe Boxing Glove oriented along forearm
+  function drawBoxingGlove(elX, elY, handX, handY, accentColor, strikePower) {
+    const gx = pxX(handX);
+    const gy = pxY(handY);
+    const ang = Math.atan2(pxY(handY) - pxY(elY), pxX(handX) - pxX(elX));
+    const scale = 1.0 + 0.18 * strikePower;
+
+    ctx.save();
+    ctx.translate(gx, gy);
+    ctx.rotate(ang);
+    ctx.scale(scale, scale);
+
+    // Impact glow behind glove during peak hook snap!
+    if (strikePower > 0.35) {
+      const rGlow = 36 + 18 * strikePower;
+      const g = ctx.createRadialGradient(4, 0, 4, 4, 0, rGlow);
+      g.addColorStop(0, `rgba(255, 110, 80, ${(0.55 * strikePower).toFixed(2)})`);
+      g.addColorStop(1, 'rgba(255, 80, 60, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(4, 0, rGlow, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // White wrist tape cuff
+    ctx.fillStyle = '#e8e6e0';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.roundRect(-16, -9, 10, 18, 3);
+    ctx.fill();
+    ctx.stroke();
+
+    // Padded boxing glove shell (crimson fill + crisp colored outline + wireframe highlight)
+    ctx.fillStyle = 'rgba(218, 46, 42, 0.88)';
+    ctx.strokeStyle = '#ff6b5e';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.ellipse(5, 0, 17, 14, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Wireframe glove seam & thumb tuck
+    ctx.strokeStyle = accentColor;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(4, -10, 6, Math.PI * 0.15, Math.PI * 0.95);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.ellipse(9, 0, 9, 8, 0, -Math.PI * 0.45, Math.PI * 0.45);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  // Draw rising crescent J-trail & shockwave ring for Dempsey Uppercut (both Space & Auto!)
+  function drawUppercutTrail(b, isLeft, u, colorRgb, strikePower) {
+    if (u <= 0.05 || u >= 0.96) return;
+    const steps = 20;
+    const uSpan = Math.min(u, 0.52);
+    ctx.save();
+    ctx.lineCap = 'round';
+    for (let i = 0; i < steps; i++) {
+      const f0 = i / steps;
+      const f1 = (i + 1) / steps;
+      const u0 = u - uSpan * (1 - f0);
+      const u1 = u - uSpan * (1 - f1);
+      const p0 = evaluateBoxerPose(b, isLeft ? u0 : 0, isLeft ? 0 : u0, false);
+      const p1 = evaluateBoxerPose(b, isLeft ? u1 : 0, isLeft ? 0 : u1, false);
+      const x0 = isLeft ? p0.handLeftX : p0.handRightX;
+      const y0 = isLeft ? p0.handLeftY : p0.handRightY;
+      const x1 = isLeft ? p1.handLeftX : p1.handRightX;
+      const y1 = isLeft ? p1.handLeftY : p1.handRightY;
+      const alpha = f1 * f1 * Math.max(0.25, strikePower) * 0.92;
+      ctx.strokeStyle = `rgba(${colorRgb[0]}, ${colorRgb[1]}, ${colorRgb[2]}, ${alpha.toFixed(3)})`;
+      ctx.lineWidth = 2.5 + 14 * f1 * Math.max(0.3, strikePower);
+      ctx.beginPath();
+      ctx.moveTo(pxX(x0), pxY(y0));
+      ctx.lineTo(pxX(x1), pxY(y1));
+      ctx.stroke();
+    }
+
+    // Expanding shockwave ring right at the skyward uppercut impact apex (u ~ 0.42..0.88)
+    if (u > 0.40 && u < 0.88) {
+      const ringT = (u - 0.40) / 0.48;
+      const pPeak = evaluateBoxerPose(b, isLeft ? 0.56 : 0, isLeft ? 0 : 0.56, false);
+      const rx = pxX(isLeft ? pPeak.handLeftX : pPeak.handRightX);
+      const ry = pxY(isLeft ? pPeak.handLeftY : pPeak.handRightY);
+      ctx.strokeStyle = `rgba(${colorRgb[0]}, ${colorRgb[1]}, ${colorRgb[2]}, ${((1 - ringT) * 0.80).toFixed(3)})`;
+      ctx.lineWidth = 3.2 * (1 - ringT);
+      ctx.beginPath();
+      ctx.arc(rx, ry, 18 + 56 * ringT, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Draw luminous glowing ∞ trajectory trail (軌跡) painted continuously by the Dempsey Roll!
+  function drawDempseyHeadTrail(b) {
+    const steps = 90;
+    const span = 1.78;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    for (let i = 0; i < steps; i++) {
+      const t0 = i / steps;
+      const t1 = (i + 1) / steps;
+      const p0 = evaluateBoxerPose(b - span * (1 - t0), 0, 0);
+      const p1 = evaluateBoxerPose(b - span * (1 - t1), 0, 0);
+      const fade = Math.pow(t1, 1.45);
+      ctx.strokeStyle = `rgba(255, 194, 64, ${(fade * 0.30).toFixed(3)})`;
+      ctx.lineWidth = 4 + 14 * fade;
+      ctx.beginPath();
+      ctx.moveTo(pxX(p0.headX), pxY(p0.headY));
+      ctx.lineTo(pxX(p1.headX), pxY(p1.headY));
+      ctx.stroke();
+    }
+
+    for (let i = 0; i < steps; i++) {
+      const t0 = i / steps;
+      const t1 = (i + 1) / steps;
+      const p0 = evaluateBoxerPose(b - span * (1 - t0), 0, 0);
+      const p1 = evaluateBoxerPose(b - span * (1 - t1), 0, 0);
+      const fade = Math.pow(t1, 1.35);
+      const r = 255;
+      const g = Math.round(182 + 70 * fade);
+      const bl = Math.round(55 + 165 * Math.pow(fade, 2.2));
+      ctx.strokeStyle = `rgba(${r}, ${g}, ${bl}, ${(fade * 0.96).toFixed(3)})`;
+      ctx.lineWidth = 1.8 + 4.8 * fade;
+      ctx.beginPath();
+      ctx.moveTo(pxX(p0.headX), pxY(p0.headY));
+      ctx.lineTo(pxX(p1.headX), pxY(p1.headY));
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Draw target crosshair
+  function drawCrosshair(cx, cy, r, color, lineWidth = 2.0) {
+    const ext = r * 1.28;
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lineWidth;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(cx - ext, cy);
+    ctx.lineTo(cx + ext, cy);
+    ctx.moveTo(cx, cy - ext);
+    ctx.lineTo(cx, cy + ext);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Draw high-top wireframe boxing boot + mechanical ground-constraint hatch
+  function drawBoxingBoot(ux, uy, side, footSpread) {
+    const fx = pxX(ux);
+    const fy = pxY(uy);
+    const groundY = pxY(0);
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(70, 200, 200, 0.32)';
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.arc(fx, fy - 4, 15, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.strokeStyle = '#d8a63c';
+    ctx.lineWidth = 2.0;
+    const gx = pxX(side < 0 ? -footSpread : footSpread);
+    ctx.beginPath();
+    ctx.moveTo(gx - 20, groundY + 2);
+    ctx.lineTo(gx + 20, groundY + 2);
+    for (let i = -1; i <= 1; i++) {
+      const hx = gx + i * 11;
+      ctx.moveTo(hx, groundY + 2);
+      ctx.lineTo(hx - 6, groundY + 11);
+    }
+    ctx.stroke();
+
+    // High-top boxing boot silhouette (pivots cleanly on ball of foot when heelLift > 0!)
+    const toeX = fx + side * 24;
+    const toeY = groundY + 6;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 9.5;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(fx, fy - 2);
+    ctx.lineTo(toeX, toeY);
+    ctx.stroke();
+
+    // Red/gold boot trim stripe on ankle collar
+    ctx.strokeStyle = '#e6483e';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(fx - 7, fy - 14);
+    ctx.lineTo(fx + 7, fy - 14);
+    ctx.stroke();
+
+    // Toe cap dot
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(toeX, toeY, 5.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Main render function
+  function render(b) {
+    const lU = punchState.left.active ? punchState.left.u : 0;
+    const rU = punchState.right.active ? punchState.right.u : 0;
+    const pose = evaluateBoxerPose(b, lU, rU, autoPunch);
+    const traj = trajCache;
+    const theme = HIP_ACCENT;
+
+    // 1. Clean static dark blueprint background (no color glow effects)
+    ctx.fillStyle = '#100f0e';
+    ctx.fillRect(0, 0, W, H);
+
+    // 2. 16-column blueprint grid
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.072)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= COLS; i++) {
+      const gx = Math.round(i * U) + 0.5;
+      ctx.beginPath();
+      ctx.moveTo(gx, 0);
+      ctx.lineTo(gx, FY);
+      ctx.stroke();
+    }
+    for (let j = 0; j <= 15; j++) {
+      const gy = Math.round(j * U) + 0.5;
+      ctx.beginPath();
+      ctx.moveTo(0, gy);
+      ctx.lineTo(W, gy);
+      ctx.stroke();
+    }
+
+    // Subtle boxing ring ropes across background (3 crisp tension lines)
+    const ropeHeights = [3.6, 6.8, 10.0];
+    ropeHeights.forEach((ry, idx) => {
+      const y = pxY(ry);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.085)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(W, y);
+      ctx.stroke();
+    });
+    ctx.restore();
+
+    // 3. Ring canvas floor slab
+    ctx.fillStyle = '#1f2229';
+    ctx.fillRect(0, FY, W, H - FY);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(0, FY + 0.5);
+    ctx.lineTo(W, FY + 0.5);
+    ctx.stroke();
+
+    // 4. Static blueprint guides & parametric trigonometric curves
+    if (showGuides) {
+      ctx.save();
+      // Vertical dashed CENTER line
+      ctx.strokeStyle = 'rgba(218, 175, 70, 0.34)';
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([7, 7]);
+      ctx.beginPath();
+      ctx.moveTo(CX, 28);
+      ctx.lineTo(CX, FY);
+      ctx.stroke();
+
+      // Vertical foot-stance bounds & dynamic ∞ weave bounds
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+      ctx.setLineDash([5, 6]);
+      for (const bx of [-pose.footSpread, pose.footSpread]) {
+        ctx.beginPath();
+        ctx.moveTo(pxX(bx), pxY(11.9));
+        ctx.lineTo(pxX(bx), FY);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(218, 175, 70, 0.20)';
+      for (const bx of [-pose.headAx, pose.headAx]) {
+        ctx.beginPath();
+        ctx.moveTo(pxX(bx), pxY(11.9));
+        ctx.lineTo(pxX(bx), FY);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      // Diagonal Axis Line showing the Diagonal Dempsey Roll tilt angle α!
+      const axisLen = pose.headAx * 1.18;
+      ctx.strokeStyle = 'rgba(232, 182, 64, 0.22)';
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([4, 5]);
+      ctx.beginPath();
+      ctx.moveTo(pxX(-axisLen * pose.cosA), pxY(pose.headBaseY - axisLen * pose.sinA));
+      ctx.lineTo(pxX(axisLen * pose.cosA), pxY(pose.headBaseY + axisLen * pose.sinA));
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Header labels: CENTER & DIAGONAL DEMPSEY ROLL ∞ (shows live amplitude & tilt angle!)
+      ctx.font = '600 13px ui-monospace, monospace';
+      ctx.fillStyle = '#d8a63c';
+      ctx.textAlign = 'left';
+      ctx.fillText('CENTER', CX + 8, pxY(14.15));
+
+      ctx.font = '600 12px ui-monospace, monospace';
+      ctx.fillStyle = 'rgba(238, 190, 76, 0.90)';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        `DIAGONAL DEMPSEY ROLL  ∞  ( α = ${tiltDeg >= 0 ? '+' : ''}${tiltDeg}° ,  A = ${pose.headAx.toFixed(2)} )`,
+        CX,
+        pxY(13.25)
+      );
+
+      // Crisp parametric ∞ DEMPSEY ROLL figure-8 reference curve (exact single clean ∞!)
+      ctx.strokeStyle = 'rgba(232, 182, 64, 0.55)';
+      ctx.lineWidth = 2.2;
+      ctx.setLineDash([7, 5]);
+      ctx.beginPath();
+      traj.headPts.forEach(([x, y], i) => {
+        i === 0 ? ctx.moveTo(pxX(x), pxY(y)) : ctx.lineTo(pxX(x), pxY(y));
+      });
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Directional arrows cleanly placed along the ∞ figure-8!
+      const arrowBeats = [0.0, 0.5, 1.0, 1.5];
+      ctx.fillStyle = 'rgba(246, 200, 82, 0.88)';
+      for (const ab of arrowBeats) {
+        const pA = evaluateBoxerPose(ab, 0, 0);
+        const pB = evaluateBoxerPose(ab + 0.03, 0, 0);
+        const ang = Math.atan2(pxY(pB.headY) - pxY(pA.headY), pxX(pB.headX) - pxX(pA.headX));
+        ctx.save();
+        ctx.translate(pxX(pA.headX), pxY(pA.headY));
+        ctx.rotate(ang);
+        ctx.beginPath();
+        ctx.moveTo(8, 0);
+        ctx.lineTo(-5.5, -5);
+        ctx.lineTo(-5.5, 5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Subtle Peek-a-Boo L GUARD (Cyan) & R GUARD (Gold) ∞ curves
+      ctx.lineWidth = 1.3;
+      ctx.strokeStyle = 'rgba(52, 206, 206, 0.24)';
+      ctx.beginPath();
+      traj.leftGuardPts.forEach(([x, y], i) => {
+        i === 0 ? ctx.moveTo(pxX(x), pxY(y)) : ctx.lineTo(pxX(x), pxY(y));
+      });
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(224, 166, 52, 0.24)';
+      ctx.beginPath();
+      traj.rightGuardPts.forEach(([x, y], i) => {
+        i === 0 ? ctx.moveTo(pxX(x), pxY(y)) : ctx.lineTo(pxX(x), pxY(y));
+      });
+      ctx.stroke();
+
+      // Guard / Uppercut labels + Spacebar hint
+      ctx.font = '600 12px ui-monospace, monospace';
+      ctx.fillStyle = '#36d8d8';
+      ctx.textAlign = 'right';
+      ctx.fillText(pose.lStrike > 0.1 ? 'L UPPERCUT!' : 'L GUARD', pxX(-3.55), pxY(12.35));
+
+      ctx.fillStyle = '#e0aa3e';
+      ctx.textAlign = 'left';
+      ctx.fillText(pose.rStrike > 0.1 ? 'R UPPERCUT!' : 'R GUARD', pxX(3.55), pxY(12.35));
+
+      ctx.font = '600 11px ui-monospace, monospace';
+      ctx.fillStyle = 'rgba(216, 214, 208, 0.44)';
+      ctx.textAlign = 'center';
+      ctx.fillText('[ SPACE ]  DEMPSEY UPPERCUT', CX, H - 18);
+
+      // HIP weight-transfer clean figure-8 / arc curve
+      ctx.strokeStyle = `rgba(${theme.rgb[0]}, ${theme.rgb[1]}, ${theme.rgb[2]}, 0.72)`;
+      ctx.lineWidth = 2.6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      traj.hipPts.forEach(([x, y], i) => {
+        i === 0 ? ctx.moveTo(pxX(x), pxY(y)) : ctx.lineTo(pxX(x), pxY(y));
+      });
+      ctx.stroke();
+
+      ctx.font = '600 12px ui-monospace, monospace';
+      ctx.fillStyle = theme.text;
+      ctx.textAlign = 'left';
+      ctx.fillText('HIP', pxX(2.40), pxY(5.68));
+      ctx.restore();
+    }
+
+    // 5. Glowing Dempsey Roll ∞ Head Trail (behind head!)
+    if (showGuides) {
+      drawDempseyHeadTrail(b);
+    }
+
+    // 6. Athletic Outward-Bent Boxer Legs + High-Top Boxing Boots
+    drawBoxingBoot(pose.footLX, pose.footLY, -1, pose.footSpread);
+    drawBoxingBoot(pose.footRX, pose.footRY, +1, pose.footSpread);
+
+    ctx.save();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 11.5;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    // Left leg (outward athletic knee bend!)
+    ctx.beginPath();
+    ctx.moveTo(pxX(pose.legHipLX), pxY(pose.legHipLY));
+    ctx.lineTo(pxX(pose.legL.jx), pxY(pose.legL.jy));
+    ctx.lineTo(pxX(pose.footLX), pxY(pose.footLY));
+    ctx.stroke();
+
+    // Right leg (outward athletic knee bend!)
+    ctx.beginPath();
+    ctx.moveTo(pxX(pose.legHipRX), pxY(pose.legHipRY));
+    ctx.lineTo(pxX(pose.legR.jx), pxY(pose.legR.jy));
+    ctx.lineTo(pxX(pose.footRX), pxY(pose.footRY));
+    ctx.stroke();
+    ctx.restore();
+
+    // 7. Broad Muscular V-Taper Boxer Torso (clean skeletal frame, no trunks)
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    // Subtle translucent chest/rib wireframe trapezoid for athletic mass
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
+    ctx.beginPath();
+    ctx.moveTo(pxX(pose.shLX), pxY(pose.shLY));
+    ctx.lineTo(pxX(pose.shRX), pxY(pose.shRY));
+    ctx.lineTo(pxX(pose.hipRX), pxY(pose.hipRY));
+    ctx.lineTo(pxX(pose.hipLX), pxY(pose.hipLY));
+    ctx.closePath();
+    ctx.fill();
+
+    // Pectoral / rib structural lines (subtle blueprint wire)
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+    ctx.lineWidth = 1.6;
+    const chestT = 0.72;
+    const chestLX = pose.hipLX + (pose.shLX - pose.hipLX) * chestT;
+    const chestLY = pose.hipLY + (pose.shLY - pose.hipLY) * chestT;
+    const chestRX = pose.hipRX + (pose.shRX - pose.hipRX) * chestT;
+    const chestRY = pose.hipRY + (pose.shRY - pose.hipRY) * chestT;
+    ctx.beginPath();
+    ctx.moveTo(pxX(chestLX), pxY(chestLY));
+    ctx.lineTo(pxX(chestRX), pxY(chestRY));
+    ctx.stroke();
+
+    // V-taper outer rib frame (broad shoulders tapering powerfully to compact hips!)
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.moveTo(pxX(pose.shLX), pxY(pose.shLY));
+    ctx.lineTo(pxX(pose.hipLX), pxY(pose.hipLY));
+    ctx.moveTo(pxX(pose.shRX), pxY(pose.shRY));
+    ctx.lineTo(pxX(pose.hipRX), pxY(pose.hipRY));
+    ctx.stroke();
+
+    // Internal core torque X-bracing (slightly thinner so V-taper silhouette dominates!)
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.moveTo(pxX(pose.shLX), pxY(pose.shLY));
+    ctx.lineTo(pxX(pose.hipRX), pxY(pose.hipRY));
+    ctx.moveTo(pxX(pose.shRX), pxY(pose.shRY));
+    ctx.lineTo(pxX(pose.hipLX), pxY(pose.hipLY));
+    ctx.stroke();
+
+    // Spine + muscular neck + broad shoulder yoke + pelvis bar
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.moveTo(pxX(pose.hipX), pxY(pose.hipY));
+    ctx.lineTo(pxX(pose.neckX), pxY(pose.neckY));
+    ctx.lineTo(pxX(pose.headX), pxY(pose.headY - 0.35));
+    ctx.stroke();
+
+    // Broad muscular collarbone yoke
+    ctx.lineWidth = 12;
+    const collarCtrlX = 2 * pxX(pose.neckX) - (pxX(pose.shLX) + pxX(pose.shRX)) * 0.5;
+    const collarCtrlY = 2 * pxY(pose.neckY) - (pxY(pose.shLY) + pxY(pose.shRY)) * 0.5;
+    ctx.beginPath();
+    ctx.moveTo(pxX(pose.shLX), pxY(pose.shLY));
+    ctx.quadraticCurveTo(collarCtrlX, collarCtrlY, pxX(pose.shRX), pxY(pose.shRY));
+    ctx.stroke();
+
+    // Pelvis bar
+    ctx.lineWidth = 11.5;
+    ctx.beginPath();
+    ctx.moveTo(pxX(pose.hipLX), pxY(pose.hipLY));
+    ctx.lineTo(pxX(pose.hipRX), pxY(pose.hipRY));
+    ctx.stroke();
+    ctx.restore();
+
+    // 9. Boxer Head Oval + Wireframe Boxing Headgear / Brow Band + Gold Head Crosshair
+    const headRx = 0.56;
+    const headRy = 0.72;
+    ctx.save();
+    ctx.translate(pxX(pose.headX), pxY(pose.headY));
+    ctx.rotate(-pose.headTilt);
+
+    // Subtle dark fill inside head so background lines don't obscure face silhouette
+    ctx.fillStyle = '#121110';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, headRx * U, headRy * U, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Crisp white head oval
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 10.5;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, headRx * U, headRy * U, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Minimalist crimson wireframe boxer brow-band / headgear visor + chin guard
+    ctx.strokeStyle = '#e6463e';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(-headRx * U * 0.92, -headRy * U * 0.32);
+    ctx.quadraticCurveTo(0, -headRy * U * 0.14, headRx * U * 0.92, -headRy * U * 0.32);
+    ctx.moveTo(-headRx * U * 0.85, -headRy * U * 0.52);
+    ctx.quadraticCurveTo(0, -headRy * U * 0.36, headRx * U * 0.85, -headRy * U * 0.52);
+    ctx.stroke();
+    ctx.restore();
+
+    // Gold Head Crosshair (riding the ∞ Dempsey Roll curve!)
+    if (showGuides) {
+      drawCrosshair(pxX(pose.headX), pxY(pose.headY), 0.94 * U, '#e0aa36', 2.2);
+    }
+
+    // 10. Rising Dempsey Uppercut Crescent Motion Trails (both Spacebar & Auto Uppercut!)
+    if (pose.effLU > 0) drawUppercutTrail(b, true, pose.effLU, [54, 220, 220], pose.lStrike);
+    if (pose.effRU > 0) drawUppercutTrail(b, false, pose.effRU, [242, 186, 62], pose.rStrike);
+
+    // 11. Curved Boxer Arms + Boxing Gloves (draw guarding arm first, active striking arm in front!)
+    const drawLeftArm = () => {
+      drawCurvedArm(pose.shLX, pose.shLY, pose.elbowL.jx, pose.elbowL.jy, pose.handLeftX, pose.handLeftY);
+      drawBoxingGlove(pose.elbowL.jx, pose.elbowL.jy, pose.handLeftX, pose.handLeftY, '#36dcdc', pose.lStrike);
+      if (showGuides) drawCrosshair(pxX(pose.handLeftX), pxY(pose.handLeftY), 0.27 * U, '#36dcdc', 2.0);
+    };
+    const drawRightArm = () => {
+      drawCurvedArm(pose.shRX, pose.shRY, pose.elbowR.jx, pose.elbowR.jy, pose.handRightX, pose.handRightY);
+      drawBoxingGlove(pose.elbowR.jx, pose.elbowR.jy, pose.handRightX, pose.handRightY, '#f0b840', pose.rStrike);
+      if (showGuides) drawCrosshair(pxX(pose.handRightX), pxY(pose.handRightY), 0.27 * U, '#f0b840', 2.0);
+    };
+
+    if (pose.lStrike >= pose.rStrike) {
+      drawRightArm();
+      drawLeftArm();
+    } else {
+      drawLeftArm();
+      drawRightArm();
+    }
+
+    // 12. HIP / WEIGHT TRANSFER Crosshair & Label
+    if (showGuides) {
+      const hpx = pxX(pose.hipX);
+      const hpy = pxY(pose.hipY);
+      drawCrosshair(hpx, hpy, 0.42 * U, theme.hex, 2.2);
+
+      ctx.save();
+      ctx.font = '600 12px ui-monospace, monospace';
+      ctx.fillStyle = theme.text;
+      ctx.textAlign = 'center';
+      ctx.fillText('HIP  /  TORQUE AXIS', hpx, hpy - 0.60 * U);
+      ctx.restore();
+    }
+
+    // 13. Clean static blueprint frame border (no background color glow / pulse effects)
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(0.75, 0.75, W - 1.5, H - 1.5);
+    stageShell.style.boxShadow = '0 0 0 1px rgba(255,255,255,0.08)';
+
+    // Live formula readout
+    if (formulaPanel.classList.contains('open')) {
+      eqTheta.textContent = `${(pose.theta % (Math.PI * 8)).toFixed(2)} rad (beat ${b.toFixed(2)})`;
+      eqHead.textContent = `(${pose.headX.toFixed(2)}, ${pose.headY.toFixed(2)})`;
+      eqHip.textContent = `(${pose.hipX.toFixed(2)}, ${pose.hipY.toFixed(2)})`;
+      eqYaw.textContent = `${(pose.torsoYaw * 180 / Math.PI).toFixed(1)}°`;
+      eqLHook.textContent = `${(pose.lStrike * 100).toFixed(0)}%`;
+      eqRHook.textContent = `${(pose.rStrike * 100).toFixed(0)}%`;
+      eqIK.textContent = `${(pose.legL.alpha * 180 / Math.PI).toFixed(1)}° / ${(pose.legR.alpha * 180 / Math.PI).toFixed(1)}°`;
+      eqHeel.textContent = `${pose.leftHeelLift.toFixed(2)} / ${pose.rightHeelLift.toFixed(2)} U`;
+    }
+  }
+
+  // =========================================================================
+  // NATIVE H.264 MP4 RECORDER (MediaRecorder + canvas.captureStream @ 30 FPS)
+  // =========================================================================
+  const REC_FPS = 30;
+  const REC_MAX_SEC = 60;
+  let mediaRecorder = null;
+  let recordedChunks = [];
+  let isRecordingMp4 = false;
+  let recStartMs = 0;
+  let recMimeType = 'video/mp4';
+
+  function pickMp4MimeType() {
+    if (typeof MediaRecorder === 'undefined') return null;
+    const candidates = [
+      'video/mp4;codecs=avc1.4d002a',
+      'video/mp4;codecs=avc1.42E01E',
+      'video/mp4;codecs=avc1',
+      'video/mp4',
+      'video/webm;codecs=vp9',
+      'video/webm',
+    ];
+    for (const mime of candidates) {
+      if (MediaRecorder.isTypeSupported(mime)) return mime;
+    }
+    return '';
+  }
+
+  function startMp4Recording() {
+    const mime = pickMp4MimeType();
+    if (mime === null) {
+      alert('このブラウザは MediaRecorder による動画録画に対応していません。');
+      return;
+    }
+    recMimeType = mime || 'video/mp4';
+    recordedChunks = [];
+
+    if (!playing) {
+      playing = true;
+      btnPlay.textContent = 'Pause';
+      btnPlay.classList.add('active');
+      lastNow = performance.now();
+    }
+
+    const stream = canvas.captureStream(REC_FPS);
+    const options = { videoBitsPerSecond: 2500000 };
+    if (mime) options.mimeType = mime;
+
+    mediaRecorder = new MediaRecorder(stream, options);
+    mediaRecorder.ondataavailable = (e) => {
+      if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+    };
+    mediaRecorder.onstop = () => {
+      stream.getTracks().forEach((tr) => tr.stop());
+      if (recordedChunks.length === 0) return;
+
+      const isMp4 = recMimeType.startsWith('video/mp4');
+      const ext = isMp4 ? 'mp4' : 'webm';
+      const blob = new Blob(recordedChunks, { type: isMp4 ? 'video/mp4' : 'video/webm' });
+      const url = URL.createObjectURL(blob);
+
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `dempsey_roll_${stamp}.${ext}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      recordedChunks = [];
+    };
+
+    mediaRecorder.start(200);
+    isRecordingMp4 = true;
+    recStartMs = performance.now();
+    btnRecMp4.classList.add('rec-on');
+    btnRecMp4.textContent = '■ STOP MP4 (0.0s)';
+  }
+
+  function stopAndSaveMp4() {
+    isRecordingMp4 = false;
+    btnRecMp4.classList.remove('rec-on');
+    btnRecMp4.textContent = '● REC MP4';
+    if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+      mediaRecorder.stop();
+    }
+  }
+
+  // UI Bindings
+  const btnFloat = document.getElementById('btnFloat');
+  const btnPlay = document.getElementById('btnPlay');
+  const btnAutoPunch = document.getElementById('btnAutoPunch');
+  const btnPunch = document.getElementById('btnPunch');
+  const btnRecMp4 = document.getElementById('btnRecMp4');
+  const btnGuides = document.getElementById('btnGuides');
+  const btnAudio = document.getElementById('btnAudio');
+  const btnFormula = document.getElementById('btnFormula');
+  const ampSlider = document.getElementById('ampSlider');
+  const ampVal = document.getElementById('ampVal');
+  const tiltSlider = document.getElementById('tiltSlider');
+  const tiltNum = document.getElementById('tiltNum');
+  const bpmSlider = document.getElementById('bpmSlider');
+  const bpmVal = document.getElementById('bpmVal');
+  const phaseSlider = document.getElementById('phaseSlider');
+  const phaseVal = document.getElementById('phaseVal');
+  const formulaPanel = document.getElementById('formulaPanel');
+
+  const eqTheta = document.getElementById('eqTheta');
+  const eqHead = document.getElementById('eqHead');
+  const eqHip = document.getElementById('eqHip');
+  const eqYaw = document.getElementById('eqYaw');
+  const eqLHook = document.getElementById('eqLHook');
+  const eqRHook = document.getElementById('eqRHook');
+  const eqIK = document.getElementById('eqIK');
+  const eqHeel = document.getElementById('eqHeel');
+
+  function setTiltDeg(val) {
+    const clamped = Math.max(-90, Math.min(90, Math.round(val)));
+    tiltDeg = clamped;
+    tiltSlider.value = String(clamped);
+    tiltNum.value = String(clamped);
+    trajCache = sampleTrajectories(240);
+    render(beatTime);
+  }
+
+  ampSlider.value = amplitude.toFixed(2);
+  ampVal.textContent = `${amplitude.toFixed(2)}x`;
+  tiltSlider.value = String(tiltDeg);
+  tiltNum.value = String(tiltDeg);
+  bpmSlider.value = bpm;
+  bpmVal.textContent = String(bpm);
+  btnAutoPunch.textContent = autoPunch ? 'Auto Upper: On' : 'Auto Upper: Off';
+  btnAutoPunch.classList.toggle('hot', autoPunch);
+
+  // Spacebar triggers Dempsey Uppercut cleanly (ignored while typing inside number box)
+  window.addEventListener('keydown', (e) => {
+    if (e.target && e.target.classList && e.target.classList.contains('angle-num')) return;
+    if (e.code === 'Space' || e.key === ' ') {
+      e.preventDefault();
+      if (!e.repeat) triggerPunch();
+    }
+  });
+
+  btnAutoPunch.addEventListener('click', () => {
+    btnAutoPunch.blur();
+    autoPunch = !autoPunch;
+    btnAutoPunch.textContent = autoPunch ? 'Auto Upper: On' : 'Auto Upper: Off';
+    btnAutoPunch.classList.toggle('hot', autoPunch);
+    render(beatTime);
+  });
+
+  btnPunch.addEventListener('click', () => {
+    btnPunch.blur();
+    triggerPunch();
+  });
+
+  btnRecMp4.addEventListener('click', () => {
+    btnRecMp4.blur();
+    if (isRecordingMp4) stopAndSaveMp4();
+    else startMp4Recording();
+  });
+
+  ampSlider.addEventListener('input', () => {
+    amplitude = parseFloat(ampSlider.value);
+    ampVal.textContent = `${amplitude.toFixed(2)}x`;
+    trajCache = sampleTrajectories(240);
+    render(beatTime);
+  });
+
+  tiltSlider.addEventListener('input', () => {
+    setTiltDeg(parseFloat(tiltSlider.value));
+  });
+
+  tiltNum.addEventListener('input', () => {
+    const parsed = parseFloat(tiltNum.value);
+    if (!Number.isNaN(parsed)) setTiltDeg(parsed);
+  });
+  tiltNum.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') tiltNum.blur();
+  });
+
+  btnFloat.addEventListener('click', () => {
+    btnFloat.blur();
+    document.body.classList.toggle('float-mode');
+    btnFloat.classList.toggle('active');
+  });
+
+  btnPlay.addEventListener('click', () => {
+    btnPlay.blur();
+    playing = !playing;
+    btnPlay.textContent = playing ? 'Pause' : 'Play';
+    btnPlay.classList.toggle('active', playing);
+    lastNow = performance.now();
+  });
+
+  btnGuides.addEventListener('click', () => {
+    btnGuides.blur();
+    showGuides = !showGuides;
+    btnGuides.classList.toggle('active', showGuides);
+    render(beatTime);
+  });
+
+  btnAudio.addEventListener('click', () => {
+    btnAudio.blur();
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    audioEnabled = !audioEnabled;
+    btnAudio.textContent = audioEnabled ? 'Jet Synth: On' : 'Jet Synth: Off';
+    btnAudio.classList.toggle('active', audioEnabled);
+    lastTriggeredHalfBeat = Math.floor(beatTime * 2);
+  });
+
+  btnFormula.addEventListener('click', () => {
+    btnFormula.blur();
+    formulaPanel.classList.toggle('open');
+    btnFormula.classList.toggle('active');
+    render(beatTime);
+  });
+
+  bpmSlider.addEventListener('input', () => {
+    bpm = parseFloat(bpmSlider.value);
+    bpmVal.textContent = String(bpm);
+  });
+
+  phaseSlider.addEventListener('input', () => {
+    playing = false;
+    btnPlay.textContent = 'Play';
+    btnPlay.classList.remove('active');
+    beatTime = parseFloat(phaseSlider.value);
+    phaseVal.textContent = `${beatTime.toFixed(2)}b`;
+    render(beatTime);
+  });
+
+  // Main animation loop
+  function tick(now) {
+    const dt = Math.min(0.05, (now - lastNow) / 1000);
+    lastNow = now;
+
+    // Advance manual Spacebar punch animations smoothly at 60fps
+    for (const side of ['left', 'right']) {
+      const ps = punchState[side];
+      if (ps.active) {
+        ps.u += dt / PUNCH_DURATION;
+        if (ps.u >= 1) {
+          ps.active = false;
+          ps.u = 0;
+        }
+      }
+    }
+
+    if (playing) {
+      beatTime += (dt * bpm) / 60;
+      const curHalfBeat = Math.floor(beatTime * 2);
+      if (curHalfBeat !== lastTriggeredHalfBeat) {
+        lastTriggeredHalfBeat = curHalfBeat;
+        triggerBoxerSynth(curHalfBeat);
+      }
+      const modBeat = ((beatTime % 8) + 8) % 8;
+      phaseSlider.value = modBeat.toFixed(2);
+      phaseVal.textContent = `${modBeat.toFixed(2)}b`;
+    }
+    render(beatTime);
+
+    // Update live MP4 recording elapsed timer (auto-stops at safety limit)
+    if (isRecordingMp4) {
+      const elapsedSec = (now - recStartMs) / 1000;
+      btnRecMp4.textContent = `■ STOP MP4 (${elapsedSec.toFixed(1)}s)`;
+      if (elapsedSec >= REC_MAX_SEC) {
+        stopAndSaveMp4();
+      }
+    }
+
+    requestAnimationFrame(tick);
+  }
+
+  render(beatTime);
+  if (fixedBeatParam === null) {
+    requestAnimationFrame(tick);
+  }
+})();
+</script>
+</body>
+</html>
