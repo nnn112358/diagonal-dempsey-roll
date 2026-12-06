@@ -19,3 +19,6 @@ HTML Canvas と純粋な三角関数（`sin` / `cos` / `atan2` / `acos`）のみ
 
 ## 使い方
 ブラウザで `diagonal_dempsey_roll.html` を直接開くか、上記の GitHub Pages リンクからそのまま実行できます。
+
+## Inspiration
+[@GOROman](https://x.com/GOROman) 氏の投稿（https://x.com/GOROman/status/2129480361373818947）にインスパイアを受けて作成しました。
